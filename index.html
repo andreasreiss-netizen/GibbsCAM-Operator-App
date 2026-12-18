@@ -65,6 +65,17 @@ header .spacer{flex:1}
 .btn.primary:hover{filter:brightness(1.05)}
 .btn.quiet{border-color:transparent;color:var(--ink-2)}
 .btn[disabled]{opacity:.45;cursor:default}
+.v3dbtn{margin:8px 16px 0}
+.v3d{position:fixed;inset:0;z-index:50;background:var(--surface);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.v3d .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.v3d .bar h2{font-size:16px;margin:0 8px 0 0}
+.v3d .bar .sp{flex:1}
+.v3d .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:999px;padding:5px 10px;font-size:13px;background:var(--surface);cursor:pointer;user-select:none}
+.v3d .chip[aria-pressed="false"]{opacity:.45}
+.v3d .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.v3d .stage{flex:1;position:relative;background:#f4f6f8;touch-action:none}
+.v3d .stage canvas{display:block;width:100%;height:100%}
+.v3d .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:#5b6573}
 
 main{max-width:1200px;margin:0 auto;padding:20px}
 
@@ -124,7 +135,7 @@ main{max-width:1200px;margin:0 auto;padding:20px}
 .tool .tnm{font-weight:500}
 .tool .tsp{font-size:13px;color:var(--ink-2)}
 .tool .timgs{grid-column:1/-1;display:flex;gap:8px}
-.tool .timgs img{height:72px;max-width:45%;object-fit:contain;background:#fff;border-radius:var(--radius-s);border:1px solid var(--line)}
+.tool .timgs img{height:96px;max-width:45%;object-fit:contain;background:#fff;border-radius:var(--radius-s);border:1px solid var(--line)}
 .partimg{display:block;padding:10px 16px;border-bottom:1px solid var(--line)}
 .partimg img{width:100%;max-height:180px;object-fit:contain;background:#fff;border-radius:var(--radius-s)}
 .partimg .imgtog{position:static;display:inline-flex;margin-top:6px}
@@ -195,7 +206,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
   <input type="file" id="fileJson" accept=".json,application/json">
   <input type="file" id="fileImg" accept="image/*">
   <input type="file" id="fileImgs" accept="image/*" multiple>
-  <input type="file" id="fileXlsx" accept=".xlsx">
+  <input type="file" id="fileXlsx" accept=".xlsx,.stl" multiple>
 </header>
 
 <main id="app"></main>
@@ -203,6 +214,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 (function(){
 "use strict";
@@ -210,10 +223,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 const LANGS = [["en","English"],["de","Deutsch"],["fr","Français"],["it","Italiano"],["es","Español"],["pt","Português"],["nl","Nederlands"],["sv","Svenska"],["cs","Čeština"],["pl","Polski"],["ru","Русский"],["tr","Türkçe"],["ja","日本語"],["zh","简体中文"],["ko","한국어"]];
 const LOCALES = {en:"en-US",de:"de-DE",fr:"fr-FR",it:"it-IT",es:"es-ES",pt:"pt-BR",nl:"nl-NL",sv:"sv-SE",cs:"cs-CZ",pl:"pl-PL",ru:"ru-RU",tr:"tr-TR",ja:"ja-JP",zh:"zh-CN",ko:"ko-KR"};
 const I18N = {
-en:{pitch_lock:"Thread pitch – cannot be changed",gc_handover:"Handover / auxiliary operation",gc_aux:"Auxiliary operation",spindle:"Spindle",main_spindle:"Main spindle",sub_spindle:"Sub spindle",vc_const:"{v} {u} constant",channel:"Channel",stickout:"Stick-out {v} {u}",storage:"Storage {v}",css_note:"Constant surface speed vc {v} {u} – the machine controls the spindle speed",gc_loaded:"{o} operations, {t} tools loaded",gc_imgs:" · images: {o} operations, {t} tools",gc_no_ops:"No operations found in the setup file",part_geo:"Geometry",part_final:"Finished part",gcStrat:{"Mill-Drill":"Drilling","Mill-Contour":"Contour milling","Mill-Rough":"Rough milling","Mill-Thread Mill":"Thread milling","Mill-Surface":"Surface milling","Lathe-Contour":"Contour turning","Lathe-Rough":"Rough turning","Lathe-Thread":"Thread turning","Lathe-Drill":"Drilling (lathe)","Lathe-Utility":"Utility"},step:"Step",step_fine:"fine",step_custom:"custom",load_report:"Load report",lock:"Lock",lock_changed:"changed only",lock_all:"all values",save:"Save",ops_header:"{n} operations in NC order",empty_title:"Load setup sheet",empty_text:"Load the Excel report from the GibbsCAM Reporter. You can also drop the file here.",img_title:"Assign image",img_alt:"Image for operation {n}",img_add:"Add operation image<br>(click or drop)",img_change:"Change image",img_addshort:"Add image",before:"Before",after:"After",op_of:"Operation {i} of {n}",cs:"Coordinate system {n}",tool_missing:"Tool not in list",coolant:"Coolant",time:"Time",length:"Length",radius:"Radius",note:"Note",feed:"Feed",rpm:"Spindle speed",entry_feed:"Entry feed",programmed:"Programmed",no_value:"No value in report",reset:"Reset",equals:"equals {v} {u}/min",changes:"Changes",no_changes:"No operation changed yet. Move a slider to adjust feed or speed; changes stay saved on this device.",changed_one:"1 operation changed",changed_many:"{n} operations changed",col_op:"Op",col_name:"Name",changed_marker:"changed",toast_img_err:"Image for operation {n} cannot be shown on this device",toast_imgs:"{n} images assigned",toast_not_recognized:"not recognized",toast_no_ops:"No operations found in the report",toast_loaded:"{n} operations loaded from report",toast_with_images:", {n} with image",toast_no_images:", no images found",toast_no_changes:"No changes – nothing to save",toast_cancel:"Saving cancelled",toast_fail:"Companion file could not be saved",toast_saved_changed:"{n} operations changed and locked",toast_saved_all:"{c} changed, all {n} operations locked",toast_unavail:"Saving not possible in this view",toast_clip:"Saving not possible here – companion file copied to clipboard",operation:"Operation",with_tool:"with T{n}",tool:"Tool",runtime:"Run time",aria_pct:"{l} in percent of programmed value",
+en:{v3d_btn:"3D view",v3d_title:"3D view",role_part:"Finished part",role_stock:"Stock",role_fixture:"Fixture",role_other:"Other",v3d_xray:"Transparent",v3d_close:"Close",v3d_loaded:"{n} 3D models loaded",v3d_nolib:"3D viewer could not be loaded (offline?)",v3d_hint:"1 finger: rotate · 2 fingers: zoom and pan",pitch_lock:"Thread pitch – cannot be changed",gc_handover:"Handover / auxiliary operation",gc_aux:"Auxiliary operation",spindle:"Spindle",main_spindle:"Main spindle",sub_spindle:"Sub spindle",vc_const:"{v} {u} constant",channel:"Channel",stickout:"Stick-out {v} {u}",storage:"Storage {v}",css_note:"Constant surface speed vc {v} {u} – the machine controls the spindle speed",gc_loaded:"{o} operations, {t} tools loaded",gc_imgs:" · images: {o} operations, {t} tools",gc_no_ops:"No operations found in the setup file",part_geo:"Geometry",part_final:"Finished part",gcStrat:{"Mill-Drill":"Drilling","Mill-Contour":"Contour milling","Mill-Rough":"Rough milling","Mill-Thread Mill":"Thread milling","Mill-Surface":"Surface milling","Lathe-Contour":"Contour turning","Lathe-Rough":"Rough turning","Lathe-Thread":"Thread turning","Lathe-Drill":"Drilling (lathe)","Lathe-Utility":"Utility"},step:"Step",step_fine:"fine",step_custom:"custom",load_report:"Load report",lock:"Lock",lock_changed:"changed only",lock_all:"all values",save:"Save",ops_header:"{n} operations in NC order",empty_title:"Load setup sheet",empty_text:"Load the Excel report from the GibbsCAM Reporter. You can also drop the file here.",img_title:"Assign image",img_alt:"Image for operation {n}",img_add:"Add operation image<br>(click or drop)",img_change:"Change image",img_addshort:"Add image",before:"Before",after:"After",op_of:"Operation {i} of {n}",cs:"Coordinate system {n}",tool_missing:"Tool not in list",coolant:"Coolant",time:"Time",length:"Length",radius:"Radius",note:"Note",feed:"Feed",rpm:"Spindle speed",entry_feed:"Entry feed",programmed:"Programmed",no_value:"No value in report",reset:"Reset",equals:"equals {v} {u}/min",changes:"Changes",no_changes:"No operation changed yet. Move a slider to adjust feed or speed; changes stay saved on this device.",changed_one:"1 operation changed",changed_many:"{n} operations changed",col_op:"Op",col_name:"Name",changed_marker:"changed",toast_img_err:"Image for operation {n} cannot be shown on this device",toast_imgs:"{n} images assigned",toast_not_recognized:"not recognized",toast_no_ops:"No operations found in the report",toast_loaded:"{n} operations loaded from report",toast_with_images:", {n} with image",toast_no_images:", no images found",toast_no_changes:"No changes – nothing to save",toast_cancel:"Saving cancelled",toast_fail:"Companion file could not be saved",toast_saved_changed:"{n} operations changed and locked",toast_saved_all:"{c} changed, all {n} operations locked",toast_unavail:"Saving not possible in this view",toast_clip:"Saving not possible here – companion file copied to clipboard",operation:"Operation",with_tool:"with T{n}",tool:"Tool",runtime:"Run time",aria_pct:"{l} in percent of programmed value",
  opCodes:{Rough:"Roughing",Finish:"Finishing",Drill:"Drilling",Tap:"Tapping",Ream:"Reaming",Bore:"Boring",Contour:"Contouring",Face:"Facing",Pocket:"Pocketing",Thread:"Threading",Probe:"Probing"},
  toolCodes:{REM:"Rough end mill",FEM:"Finish end mill",EM:"End mill",BEM:"Ball end mill",BUL:"Bull nose end mill",FM:"Face mill",DR:"Drill",DRL:"Drill",CD:"Center drill",SD:"Spot drill",TAP:"Tap",RM:"Reamer",BOR:"Boring bar",CS:"Countersink",CB:"Counterbore",TM:"Thread mill",CH:"Chamfer mill",KEY:"Keyseat cutter",LOL:"Lollipop cutter",PRB:"Probe"}},
-de:{pitch_lock:"Gewindesteigung – nicht änderbar",gc_handover:"Übergabe / Hilfsoperation",gc_aux:"Hilfsoperation",spindle:"Spindel",main_spindle:"Hauptspindel",sub_spindle:"Gegenspindel",vc_const:"{v} {u} konstant",channel:"Kanal",stickout:"Ausspannung {v} {u}",storage:"Lager {v}",css_note:"Konstante Schnittgeschwindigkeit vc {v} {u} – die Drehzahl regelt die Maschine",gc_loaded:"{o} Operationen, {t} Werkzeuge geladen",gc_imgs:" · Bilder: {o} Operationen, {t} Werkzeuge",gc_no_ops:"In der Ruestdatei wurden keine Operationen gefunden",part_geo:"Geometrie",part_final:"Fertigteil",gcStrat:{"Mill-Drill":"Bohren","Mill-Contour":"Konturfräsen","Mill-Rough":"Schruppfräsen","Mill-Thread Mill":"Gewindefräsen","Mill-Surface":"Flächenfräsen","Lathe-Contour":"Konturdrehen","Lathe-Rough":"Schruppdrehen","Lathe-Thread":"Gewindedrehen","Lathe-Drill":"Bohren (Drehen)","Lathe-Utility":"Hilfsoperation"},step:"Schritt",step_fine:"beliebig",step_custom:"eigene",load_report:"Report laden",lock:"Sperren",lock_changed:"nur geänderte",lock_all:"alle Werte",save:"Speichern",ops_header:"{n} Operationen in NC-Reihenfolge",empty_title:"Rüstplan laden",empty_text:"Lade den Excel-Report aus dem GibbsCAM-Reporter. Du kannst die Datei auch direkt hierher ziehen.",img_title:"Bild zuordnen",img_alt:"Bild zu Operation {n}",img_add:"Bild der Operation hinzufügen<br>(Klick oder Ablegen)",img_change:"Bild ändern",img_addshort:"Bild hinzufügen",before:"Vorher",after:"Nachher",op_of:"Operation {i} von {n}",cs:"Koordinatensystem {n}",tool_missing:"Werkzeug nicht in Liste",coolant:"Kühlung",time:"Zeit",length:"Länge",radius:"Radius",note:"Hinweis",feed:"Vorschub",rpm:"Drehzahl",entry_feed:"Eintauchvorschub (Entry Feed)",programmed:"Programmiert",no_value:"Kein Wert im Report",reset:"Zurücksetzen",equals:"entspricht {v} {u}/min",changes:"Änderungen",no_changes:"Noch keine Operation geändert. Schieber verschieben, um Vorschub oder Drehzahl anzupassen; Änderungen bleiben auf diesem Gerät gespeichert.",changed_one:"1 Operation geändert",changed_many:"{n} Operationen geändert",col_op:"Op",col_name:"Name",changed_marker:"geändert",toast_img_err:"Bild zu Operation {n} kann auf diesem Gerät nicht angezeigt werden",toast_imgs:"{n} Bilder zugeordnet",toast_not_recognized:"nicht erkannt",toast_no_ops:"Im Report wurden keine Operationen gefunden",toast_loaded:"{n} Operationen aus dem Report geladen",toast_with_images:", {n} mit Bild",toast_no_images:", keine Bilder gefunden",toast_no_changes:"Keine Änderungen – nichts zu speichern",toast_cancel:"Speichern abgebrochen",toast_fail:"Begleitdatei konnte nicht gespeichert werden",toast_saved_changed:"{n} Operationen geändert und gesperrt",toast_saved_all:"{c} geändert, alle {n} Operationen gesperrt",toast_unavail:"Speichern in dieser Ansicht nicht möglich",toast_clip:"Speichern hier nicht möglich – Begleitdatei in die Zwischenablage kopiert",operation:"Operation",with_tool:"mit T{n}",tool:"Werkzeug",runtime:"Laufzeit",aria_pct:"{l} in Prozent des programmierten Werts",
+de:{v3d_btn:"3D-Ansicht",v3d_title:"3D-Ansicht",role_part:"Fertigteil",role_stock:"Rohteil",role_fixture:"Spannmittel",role_other:"Sonstige",v3d_xray:"Durchsichtig",v3d_close:"Schließen",v3d_loaded:"{n} 3D-Modelle geladen",v3d_nolib:"3D-Ansicht konnte nicht geladen werden (offline?)",v3d_hint:"1 Finger: drehen · 2 Finger: zoomen und verschieben",pitch_lock:"Gewindesteigung – nicht änderbar",gc_handover:"Übergabe / Hilfsoperation",gc_aux:"Hilfsoperation",spindle:"Spindel",main_spindle:"Hauptspindel",sub_spindle:"Gegenspindel",vc_const:"{v} {u} konstant",channel:"Kanal",stickout:"Ausspannung {v} {u}",storage:"Lager {v}",css_note:"Konstante Schnittgeschwindigkeit vc {v} {u} – die Drehzahl regelt die Maschine",gc_loaded:"{o} Operationen, {t} Werkzeuge geladen",gc_imgs:" · Bilder: {o} Operationen, {t} Werkzeuge",gc_no_ops:"In der Ruestdatei wurden keine Operationen gefunden",part_geo:"Geometrie",part_final:"Fertigteil",gcStrat:{"Mill-Drill":"Bohren","Mill-Contour":"Konturfräsen","Mill-Rough":"Schruppfräsen","Mill-Thread Mill":"Gewindefräsen","Mill-Surface":"Flächenfräsen","Lathe-Contour":"Konturdrehen","Lathe-Rough":"Schruppdrehen","Lathe-Thread":"Gewindedrehen","Lathe-Drill":"Bohren (Drehen)","Lathe-Utility":"Hilfsoperation"},step:"Schritt",step_fine:"beliebig",step_custom:"eigene",load_report:"Report laden",lock:"Sperren",lock_changed:"nur geänderte",lock_all:"alle Werte",save:"Speichern",ops_header:"{n} Operationen in NC-Reihenfolge",empty_title:"Rüstplan laden",empty_text:"Lade den Excel-Report aus dem GibbsCAM-Reporter. Du kannst die Datei auch direkt hierher ziehen.",img_title:"Bild zuordnen",img_alt:"Bild zu Operation {n}",img_add:"Bild der Operation hinzufügen<br>(Klick oder Ablegen)",img_change:"Bild ändern",img_addshort:"Bild hinzufügen",before:"Vorher",after:"Nachher",op_of:"Operation {i} von {n}",cs:"Koordinatensystem {n}",tool_missing:"Werkzeug nicht in Liste",coolant:"Kühlung",time:"Zeit",length:"Länge",radius:"Radius",note:"Hinweis",feed:"Vorschub",rpm:"Drehzahl",entry_feed:"Eintauchvorschub (Entry Feed)",programmed:"Programmiert",no_value:"Kein Wert im Report",reset:"Zurücksetzen",equals:"entspricht {v} {u}/min",changes:"Änderungen",no_changes:"Noch keine Operation geändert. Schieber verschieben, um Vorschub oder Drehzahl anzupassen; Änderungen bleiben auf diesem Gerät gespeichert.",changed_one:"1 Operation geändert",changed_many:"{n} Operationen geändert",col_op:"Op",col_name:"Name",changed_marker:"geändert",toast_img_err:"Bild zu Operation {n} kann auf diesem Gerät nicht angezeigt werden",toast_imgs:"{n} Bilder zugeordnet",toast_not_recognized:"nicht erkannt",toast_no_ops:"Im Report wurden keine Operationen gefunden",toast_loaded:"{n} Operationen aus dem Report geladen",toast_with_images:", {n} mit Bild",toast_no_images:", keine Bilder gefunden",toast_no_changes:"Keine Änderungen – nichts zu speichern",toast_cancel:"Speichern abgebrochen",toast_fail:"Begleitdatei konnte nicht gespeichert werden",toast_saved_changed:"{n} Operationen geändert und gesperrt",toast_saved_all:"{c} geändert, alle {n} Operationen gesperrt",toast_unavail:"Speichern in dieser Ansicht nicht möglich",toast_clip:"Speichern hier nicht möglich – Begleitdatei in die Zwischenablage kopiert",operation:"Operation",with_tool:"mit T{n}",tool:"Werkzeug",runtime:"Laufzeit",aria_pct:"{l} in Prozent des programmierten Werts",
  opCodes:{Rough:"Schruppen",Finish:"Schlichten",Drill:"Bohren",Tap:"Gewindebohren",Ream:"Reiben",Bore:"Ausspindeln",Contour:"Konturfräsen",Face:"Planen",Pocket:"Taschenfräsen",Thread:"Gewinde",Probe:"Messen"},
  toolCodes:{REM:"Schruppfräser",FEM:"Schlichtfräser",EM:"Schaftfräser",BEM:"Kugelfräser",BUL:"Torusfräser",FM:"Planfräser",DR:"Bohrer",DRL:"Bohrer",CD:"Zentrierbohrer",SD:"Anbohrer",TAP:"Gewindebohrer",RM:"Reibahle",BOR:"Bohrstange",CS:"Senker",CB:"Zapfensenker",TM:"Gewindefräser",CH:"Fasenfräser",KEY:"Scheibenfräser",LOL:"Lollipop-Fräser",PRB:"Messtaster"}},
 fr:{step:"Pas",step_fine:"libre",step_custom:"personnalisé",load_report:"Charger le rapport",lock:"Verrouiller",lock_changed:"modifiés seulement",lock_all:"toutes les valeurs",save:"Enregistrer",ops_header:"{n} opérations dans l'ordre CN",empty_title:"Charger la fiche de réglage",empty_text:"Chargez le rapport Excel du Reporter GibbsCAM. Vous pouvez aussi déposer le fichier ici.",img_title:"Associer une image",img_alt:"Image de l'opération {n}",img_add:"Ajouter l'image de l'opération<br>(clic ou dépôt)",img_change:"Changer l'image",img_addshort:"Ajouter une image",before:"Avant",after:"Après",op_of:"Opération {i} sur {n}",cs:"Système de coordonnées {n}",tool_missing:"Outil absent de la liste",coolant:"Arrosage",time:"Temps",length:"Longueur",radius:"Rayon",note:"Remarque",feed:"Avance",rpm:"Vitesse de broche",entry_feed:"Avance d'entrée",programmed:"Programmé",no_value:"Aucune valeur dans le rapport",reset:"Réinitialiser",equals:"soit {v} {u}/min",changes:"Modifications",no_changes:"Aucune opération modifiée. Déplacez un curseur pour ajuster l'avance ou la vitesse ; les modifications restent enregistrées sur cet appareil.",changed_one:"1 opération modifiée",changed_many:"{n} opérations modifiées",col_op:"Op",col_name:"Nom",changed_marker:"modifié",toast_img_err:"L'image de l'opération {n} ne peut pas être affichée sur cet appareil",toast_imgs:"{n} images associées",toast_not_recognized:"non reconnu",toast_no_ops:"Aucune opération trouvée dans le rapport",toast_loaded:"{n} opérations chargées depuis le rapport",toast_with_images:", {n} avec image",toast_no_images:", aucune image trouvée",toast_no_changes:"Aucune modification – rien à enregistrer",toast_cancel:"Enregistrement annulé",toast_fail:"Impossible d'enregistrer le fichier compagnon",toast_saved_changed:"{n} opérations modifiées et verrouillées",toast_saved_all:"{c} modifiées, les {n} opérations verrouillées",toast_unavail:"Enregistrement impossible dans cette vue",toast_clip:"Enregistrement impossible ici – fichier compagnon copié dans le presse-papiers",operation:"Opération",with_tool:"avec T{n}",tool:"Outil",runtime:"Temps d'usinage",aria_pct:"{l} en pourcentage de la valeur programmée",
@@ -357,11 +370,13 @@ function render(){
   app.innerHTML = `
   <div class="layout">
     <nav class="oplist" aria-label="Operations">
+      ${models.length? `<button class="btn v3dbtn" id="btn3d">${t("v3d_btn")} (${models.length})</button>`:""}
       <h2>${t("ops_header",{n:data.ops.length})}</h2>
       <ol id="oplist"></ol>
     </nav>
     <section class="detail" id="detail"></section>
   </div>`;
+  const b3=$("#btn3d"); if(b3) b3.onclick=open3D;
   document.querySelectorAll(".partimg .imgtog button").forEach(b=>b.onclick=()=>{ partView=b.dataset.v; render(); });
   renderList();
   renderDetail();
@@ -389,7 +404,7 @@ function renderEmpty(){
   const drop = $("#drop");
   drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("drag");});
   drop.addEventListener("dragleave",()=>drop.classList.remove("drag"));
-  drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("drag"); const f=e.dataTransfer.files[0]; if(f){ /\.xlsx$/i.test(f.name) ? importReport(f) : readJson(f); }});
+  drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("drag"); const fs=[...e.dataTransfer.files]; if(!fs.length) return; if(fs.some(f=>/\.(xlsx|stl)$/i.test(f.name))) loadFiles(fs); else readJson(fs[0]); });
 }
 
 function renderList(){
@@ -615,6 +630,90 @@ $("#fileImgs").addEventListener("change",e=>{
 function cellStr(v){ return v==null? "" : String(v).trim(); }
 function num(v){ const n = typeof v==="number"? v : parseFloat(String(v).replace(",",".")); return isNaN(n)? null : n; }
 function excelTimeToSec(v){ if(v==null) return null; if(typeof v==="number") return Math.round((v%1)*86400); const m=String(v).match(/(\d+):(\d+):(\d+)/); return m? (+m[1])*3600+(+m[2])*60+(+m[3]) : null; }
+
+// ---------- 3D-Ansicht (STL aus dem Makro Ruestplan_Erzeugen.mac) ----------
+// Dateinamen: <Teil>_3D_typ<Körpertyp>_nr<Körpernummer>.stl. Der Körpertyp kommt aus GibbsCAM
+// (GET_SOLID_TYPE); die Zuordnung Typ -> Rolle ist vorläufig und muss am echten Teil bestätigt werden.
+let models = [];   // {name, typ, nr, buf}
+const ROLE_OF_TYPE = {0:"part", 1:"stock", 2:"fixture"};
+const ROLE_STYLE = { part:{color:0x9aa3ad, opacity:1}, stock:{color:0x3b6fd8, opacity:0.35}, fixture:{color:0xc0392b, opacity:1}, other:{color:0xd4a017, opacity:1} };
+function roleOf(m){ return ROLE_OF_TYPE[m.typ] || "other"; }
+function parseStlName(name){ const m=name.match(/_3D_typ(-?\d+)_nr(\d+)\.stl$/i); return m? {typ:Number(m[1]), nr:Number(m[2])} : {typ:-1, nr:0}; }
+function modelsForProgram(list, pid){ return list.filter(m=>!pid || m.name.toLowerCase().startsWith(String(pid).toLowerCase())); }
+
+async function loadFiles(files){
+  const x = files.find(f=>/\.xlsx$/i.test(f.name));
+  const stls = files.filter(f=>/\.stl$/i.test(f.name));
+  if(x) await importReport(x);
+  if(stls.length){
+    const list=[];
+    for(const f of stls){ const p=parseStlName(f.name); list.push({name:f.name, typ:p.typ, nr:p.nr, buf: await f.arrayBuffer()}); }
+    models = list; persistModels();
+    if(data) render();
+    toast(t("v3d_loaded",{n:list.length}));
+  } else if(x && data){
+    models = modelsForProgram(models, data.programId);
+    if(data) render();
+  }
+}
+function persistModels(){ idbPut("lastModels", models.map(m=>({name:m.name,typ:m.typ,nr:m.nr,buf:m.buf}))).catch(()=>{}); }
+async function restoreModels(){ try{ const l=await idbGet("lastModels"); if(Array.isArray(l)) models = modelsForProgram(l, data && data.programId); if(data) render(); }catch(e){} }
+
+function parseSTL(buf){
+  const dv=new DataView(buf);
+  const n = buf.byteLength>=84 ? dv.getUint32(80,true) : 0;
+  if(n>0 && 84+n*50===buf.byteLength){
+    const pos=new Float32Array(n*9);
+    for(let i=0;i<n;i++){ const o=84+i*50+12; for(let k=0;k<9;k++) pos[i*9+k]=dv.getFloat32(o+k*4,true); }
+    return pos;
+  }
+  const txt=new TextDecoder().decode(new Uint8Array(buf)); const v=[];
+  const re=/vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g; let m;
+  while((m=re.exec(txt))) v.push(+m[1],+m[2],+m[3]);
+  return new Float32Array(v);
+}
+
+let v3 = null; // {renderer, scene, camera, controls, group, meshes, el}
+function open3D(){
+  if(!window.THREE || !THREE.OrbitControls){ toast(t("v3d_nolib")); return; }
+  const el=document.createElement("div"); el.className="v3d";
+  const roles=[...new Set(models.map(roleOf))];
+  el.innerHTML=`<div class="bar"><h2>${esc(t("v3d_title"))}</h2>
+    ${roles.map(r=>`<span class="chip" role="button" aria-pressed="true" data-r="${r}"><i style="background:#${ROLE_STYLE[r].color.toString(16).padStart(6,"0")}"></i>${esc(t("role_"+r))}</span>`).join("")}
+    <span class="chip" role="button" aria-pressed="false" data-x="1">${esc(t("v3d_xray"))}</span>
+    <span class="sp"></span><button class="btn" id="v3dClose">${esc(t("v3d_close"))}</button></div>
+    <div class="stage" id="v3dStage"><div class="hint">${esc(t("v3d_hint"))}</div></div>`;
+  document.body.appendChild(el);
+  const stage=el.querySelector("#v3dStage");
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  stage.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0xf4f6f8);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,0.9));
+  const dl=new THREE.DirectionalLight(0xffffff,0.7); dl.position.set(1,2,1.5); scene.add(dl);
+  const camera=new THREE.PerspectiveCamera(40,1,0.1,100000);
+  const group=new THREE.Group(); group.rotation.x=-Math.PI/2; scene.add(group); // GibbsCAM Z nach oben
+  const meshes=[];
+  for(const m of models){
+    const pos=parseSTL(m.buf); if(!pos.length) continue;
+    const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.computeVertexNormals();
+    const st=ROLE_STYLE[roleOf(m)];
+    const mat=new THREE.MeshStandardMaterial({color:st.color, metalness:0.1, roughness:0.6, transparent:st.opacity<1, opacity:st.opacity, side:THREE.DoubleSide, depthWrite:st.opacity>=1});
+    const mesh=new THREE.Mesh(g,mat); mesh.userData={role:roleOf(m), baseOpacity:st.opacity}; group.add(mesh); meshes.push(mesh);
+  }
+  const box=new THREE.Box3().setFromObject(group); const size=box.getSize(new THREE.Vector3()); const center=box.getCenter(new THREE.Vector3());
+  const r=Math.max(size.x,size.y,size.z)||100;
+  const axes=new THREE.AxesHelper(r*0.25); group.add(axes); // Werkstücknullpunkt (Teilekoordinaten)
+  camera.position.copy(center).add(new THREE.Vector3(r*1.2, r*0.9, r*1.4)); camera.near=r/1000; camera.far=r*100; camera.updateProjectionMatrix();
+  const controls=new THREE.OrbitControls(camera, renderer.domElement); controls.target.copy(center); controls.enableDamping=true; controls.update();
+  const resize=()=>{ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(h,1); camera.updateProjectionMatrix(); };
+  let alive=true; const loop=()=>{ if(!alive) return; controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop); };
+  window.addEventListener("resize",resize); resize(); loop();
+  el.querySelectorAll(".chip[data-r]").forEach(c=>c.onclick=()=>{ const on=c.getAttribute("aria-pressed")!=="true"; c.setAttribute("aria-pressed",on?"true":"false"); meshes.filter(m=>m.userData.role===c.dataset.r).forEach(m=>m.visible=on); });
+  el.querySelector(".chip[data-x]").onclick=e=>{ const c=e.currentTarget; const on=c.getAttribute("aria-pressed")!=="true"; c.setAttribute("aria-pressed",on?"true":"false");
+    meshes.forEach(m=>{ const op = on ? Math.min(m.userData.baseOpacity,0.35) : m.userData.baseOpacity; m.material.opacity=op; m.material.transparent=op<1; m.material.depthWrite=op>=1; m.material.needsUpdate=true; }); };
+  el.querySelector("#v3dClose").onclick=()=>{ alive=false; window.removeEventListener("resize",resize); controls.dispose(); meshes.forEach(m=>{m.geometry.dispose(); m.material.dispose();}); renderer.dispose(); el.remove(); };
+}
 
 // ---------- Ruestdatei (Reporter-Bericht, Schema GC-1.x) ----------
 // Blätter Kopf, Werkzeuge, Operationen (Kopfzeile mit Spaltennamen, eine Zeile je Eintrag),
@@ -912,7 +1011,7 @@ async function mapSheetDrawings(zip){
   window.__imgDiag=diag;
   return out;
 }
-$("#fileXlsx").addEventListener("change",e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importReport(f); });
+$("#fileXlsx").addEventListener("change",e=>{ const fs=[...e.target.files]; e.target.value=""; if(fs.length) loadFiles(fs); });
 
 // ---------- Speichern: Report-Kopie (_Op.xlsx) + Begleitdatei für das Makro (_Op.txt) ----------
 function changedRows(all){
@@ -1059,7 +1158,7 @@ async function restoreReport(){
 }
 
 render();
-restoreReport();
+restoreReport().then(restoreModels);
 })();
 </script>
 </body>

@@ -35,3 +35,7 @@ Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“ – da
 Neben dem Standard-Report liest die App den eigenen Reporter-Bericht „Ruestdatei“ (Ruestdatei.txt + Ruestdatei.xlsx im Report-Ordner von GibbsCAM). Sie erkennt ihn automatisch an den Blättern `Kopf` und `Operationen` und liest über die Spaltennamen. Bilder kommen aus `Bilder_Operationen`, `Bilder_Werkzeuge` und `Bilder_Teil` und werden über die Ankerzeile zugeordnet (Spalte A = Op_Nr bzw. T_Nr).
 
 Angezeigt werden zusätzlich Koordinatensystem, Haupt-/Gegenspindel, Ausspannlänge, Schneidenradius bei Drehwerkzeugen, Werkzeug- und Halterbild sowie Geometrie und Fertigteil. Bei konstanter Schnittgeschwindigkeit (CSS) gibt es keine Drehzahl; der Drehzahl-Schieber ist dann gesperrt und vc wird angezeigt. Begleitdatei, Sperrlogik und Import-Makro bleiben unverändert.
+
+## 3D-Ansicht und Makro Ruestplan_Erzeugen.mac
+
+Das Makro `Ruestplan_Erzeugen.mac` erzeugt mit einem Klick den Reporter-Bericht (immer mit Legacy CPR) und je Körper eine STL-Datei (`<Teil>_3D_typ<Typ>_nr<Nr>.stl`) im Ordner der Teiledatei. In der App „Report laden“ wählen und die xlsx zusammen mit allen STL-Dateien markieren. Die App zeigt dann den Knopf „3D-Ansicht“ mit Spannmittel, Rohteil und Fertigteil sowie dem Werkstücknullpunkt. Die Zuordnung Körpertyp → Rolle (0 Fertigteil, 1 Rohteil, 2 Spannmittel) ist vorläufig.
