@@ -412,6 +412,7 @@ function toolSvg(){
 }
 
 function renderDetail(){
+  try{ if(data) localStorage.setItem("sfc:cur:"+data.programId, String(current)); }catch(e){}
   const o = data.ops[current]; if(!o){ $("#detail").innerHTML=""; return; }
   const t = data.tools[o.toolId] || {id:o.toolId||"–",name:t_("tool_missing"),type:"",dia:null,flutes:null,holder:"",vendor:""};
   const ov = overrides[o.opNo] || {feedPct:100,rpmPct:100,entryFeedPct:100};
@@ -738,6 +739,7 @@ async function importRuestdatei(file, buf, wb, zip){
 
     $("#progLabel").textContent = data.name + (data.material? " · "+data.material:"") + (runTimeSec? " · "+t("runtime")+" "+fmtTime(runTimeSec):"");
     render();
+    persistReport(file, buf);
     toast(t("gc_loaded",{o:ops.length,t:Object.keys(tools).length})+(nOp||nTool? t("gc_imgs",{o:nOp,t:nTool}):""));
   }catch(err){ console.error(err); toast("Ruestdatei: "+err.message); }
 }
@@ -849,6 +851,7 @@ async function importReport(file){
       if(set.start||set.end){ imageSets[job.opNo]=set; images[job.opNo]=set.end||set.start; imageView[job.opNo]=set.end?"end":"start"; n++; }
     }
     renderDetail();
+    persistReport(file, buf);
     toast(t("toast_loaded",{n:ops.length})+(n? t("toast_with_images",{n}) : t("toast_no_images")+" ["+((window.__imgDiag||[]).join("; ")||"-")+"]")+(window.__bmpErr? " – BMP: "+window.__bmpErr : ""));
   }catch(err){ console.error(err); toast("Report konnte nicht gelesen werden: "+err.message); }
 }
@@ -1037,7 +1040,26 @@ const DEMO = {
   ]
 };
 
+// ---------- Zuletzt geladenen Report behalten (IndexedDB) ----------
+// Der Report bleibt auf dem Gerät gespeichert, bis ein neuer geladen wird.
+function idb(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error("no idb")); const r=indexedDB.open("sfc",1); r.onupgradeneeded=()=>r.result.createObjectStore("files"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbPut(key,val){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction("files","readwrite"); tx.objectStore("files").put(val,key); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+async function idbGet(key){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction("files","readonly").objectStore("files").get(key); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+function persistReport(file, buf){
+  if(file && file._fromCache) return;
+  idbPut("lastReport",{name:file.name, buf, savedAt:Date.now()}).catch(()=>{});
+}
+async function restoreReport(){
+  try{
+    const rec = await idbGet("lastReport"); if(!rec || !rec.buf || data) return;
+    const f = { name:rec.name, _fromCache:true, arrayBuffer: async()=>rec.buf };
+    await importReport(f);
+    if(data){ const c=Number(localStorage.getItem("sfc:cur:"+data.programId)); if(c>0 && c<data.ops.length){ current=c; renderList(); renderDetail(); } }
+  }catch(e){}
+}
+
 render();
+restoreReport();
 })();
 </script>
 </body>
