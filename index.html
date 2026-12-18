@@ -635,7 +635,8 @@ function excelTimeToSec(v){ if(v==null) return null; if(typeof v==="number") ret
 // Dateinamen: <Teil>_3D_typ<Körpertyp>_nr<Körpernummer>.stl. Der Körpertyp kommt aus GibbsCAM
 // (GET_SOLID_TYPE); die Zuordnung Typ -> Rolle ist vorläufig und muss am echten Teil bestätigt werden.
 let models = [];   // {name, typ, nr, buf}
-const ROLE_OF_TYPE = {0:"part", 1:"stock", 2:"fixture"};
+// Ermittelt am 18.12.2026 (16-Part1_mm): Teil = 0, Schraubstockkörper = 2 und 4. Typ 1 (Rohteil) unbestätigt.
+const ROLE_OF_TYPE = {0:"part", 1:"stock", 2:"fixture", 4:"fixture"};
 const ROLE_STYLE = { part:{color:0x9aa3ad, opacity:1}, stock:{color:0x3b6fd8, opacity:0.35}, fixture:{color:0xc0392b, opacity:1}, other:{color:0xd4a017, opacity:1} };
 function roleOf(m){ return ROLE_OF_TYPE[m.typ] || "other"; }
 function groupOf(m){ return ROLE_OF_TYPE[m.typ] || ("other"+m.typ); }
@@ -684,8 +685,10 @@ function open3D(){
   if(!window.THREE || !THREE.OrbitControls){ toast(t("v3d_nolib")); return; }
   const el=document.createElement("div"); el.className="v3d";
   const roles=[...new Set(models.map(groupOf))];
+  const boxStock = data && data.stockBox && !roles.includes("stock");
+  if(boxStock) roles.push("stock");
   el.innerHTML=`<div class="bar"><h2>${esc(t("v3d_title"))}</h2>
-    ${roles.map(r=>`<span class="chip" role="button" aria-pressed="true" data-r="${r}"><i style="background:#${groupColor(r).toString(16).padStart(6,"0")}"></i>${esc(groupLabel(r))} · ${models.filter(m=>groupOf(m)===r).length}</span>`).join("")}
+    ${roles.map(r=>`<span class="chip" role="button" aria-pressed="true" data-r="${r}"><i style="background:#${groupColor(r).toString(16).padStart(6,"0")}"></i>${esc(groupLabel(r))} · ${models.filter(m=>groupOf(m)===r).length || 1}</span>`).join("")}
     <span class="chip" role="button" aria-pressed="false" data-x="1">${esc(t("v3d_xray"))}</span>
     <span class="sp"></span><button class="btn" id="v3dClose">${esc(t("v3d_close"))}</button></div>
     <div class="stage" id="v3dStage"><div class="hint">${esc(t("v3d_hint"))}</div></div>`;
@@ -708,6 +711,12 @@ function open3D(){
     const mat=new THREE.MeshStandardMaterial({color:groupColor(groupOf(m)), metalness:0.1, roughness:0.6, transparent:st.opacity<1, opacity:st.opacity, side:THREE.DoubleSide, depthWrite:st.opacity>=1});
     const mesh=new THREE.Mesh(g,mat); mesh.userData={role:groupOf(m), baseOpacity:st.opacity}; group.add(mesh); meshes.push(mesh);
   }
+  if(boxStock){ const b=data.stockBox;
+    const g=new THREE.BoxGeometry(b.x2-b.x1, b.y2-b.y1, b.z2-b.z1);
+    const mat=new THREE.MeshStandardMaterial({color:ROLE_STYLE.stock.color, transparent:true, opacity:ROLE_STYLE.stock.opacity, depthWrite:false});
+    const mesh=new THREE.Mesh(g,mat); mesh.position.set((b.x1+b.x2)/2,(b.y1+b.y2)/2,(b.z1+b.z2)/2); mesh.userData={role:"stock", baseOpacity:ROLE_STYLE.stock.opacity};
+    group.add(mesh); meshes.push(mesh);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color:ROLE_STYLE.stock.color})); mesh.add(edges); }
   const box=new THREE.Box3().setFromObject(group); const size=box.getSize(new THREE.Vector3()); const center=box.getCenter(new THREE.Vector3());
   const r=Math.max(size.x,size.y,size.z)||100;
   const axes=new THREE.AxesHelper(r*0.25); group.add(axes); // Werkstücknullpunkt (Teilekoordinaten)
@@ -822,7 +831,9 @@ async function importRuestdatei(file, buf, wb, zip){
       tools:Object.values(tools).map(x=>({toolId:x.id,toolNumber:x.number,name:x.name,gibbsToolType:x.type,diameter:x.dia,offsets:{lengthRegister:x.lenReg,radiusRegister:x.radReg}})),
       operations:ops.map(o=>({opNo:o.opNo,name:o.name,toolId:o.toolId,csNumber:o.cs,csName:o.csName,spindle:o.spindle,cuttingData:{spindleRpm:o.rpm,feed:o.feed,entryFeed:o.entryFeed,feedUnit:(o.feedPerRev? units+"/U" : units+"/min")},estimatedTime:o.timeSec})) };
 
-    data = { programId:partName, name:partName, revision:"", material:cellStr(k.Material), units, tools, ops, raw, runTimeSec };
+    const sb=[k.Rohteil_MinX,k.Rohteil_MaxX,k.Rohteil_MinY,k.Rohteil_MaxY,k.Rohteil_MinZ,k.Rohteil_MaxZ].map(num);
+    const stockBox = sb.every(v=>v!=null) && sb[1]>sb[0] && sb[3]>sb[2] && sb[5]>sb[4] ? {x1:sb[0],x2:sb[1],y1:sb[2],y2:sb[3],z1:sb[4],z2:sb[5]} : null;
+    data = { programId:partName, name:partName, revision:"", material:cellStr(k.Material), units, tools, ops, raw, runTimeSec, stockBox };
     reportBuf = buf; reportName = file.name; sheetPaths = {}; Object.entries(sheetDrawings).forEach(([n,v])=>sheetPaths[n]=v.path);
     current=0; images={}; imageSets={}; imageView={}; partImages=null; partView="final";
     loadOverrides();
