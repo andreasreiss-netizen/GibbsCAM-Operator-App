@@ -1,4 +1,4 @@
-# GibbsCAM-Operator-App – Shopfloor Companion für GibbsCAM
+# GC_Operator – Shopfloor Companion für GibbsCAM
 
 Web-App für Bediener an der Maschine: lädt den GibbsCAM-Excel-Report (oder die JSON aus dem
 Export-Makro), zeigt je Operation Werkzeug, Bild, Vorschub und Drehzahl mit zwei Schiebern
@@ -7,7 +7,7 @@ Import-Makro).
 
 ## Nutzung
 
-Web-App: https://andreasreiss-netizen.github.io/GibbsCAM-Operator-App/
+Web-App: https://andreasreiss-netizen.github.io/GC_Operator/
 Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“ – danach läuft sie wie eine App, auch offline.
 
 ## Inhalt
@@ -29,3 +29,12 @@ Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“ – da
 
 - Externe Bibliotheken (JSZip, SheetJS) werden von cdnjs geladen und vom Service Worker zwischengespeichert.
 - Änderungen an den Schiebern bleiben im Browser des Geräts gespeichert (localStorage), keine Übertragung an einen Server.
+
+
+## Ruestdatei (Reporter-Bericht, Schema GC-1.x)
+
+Die App erkennt die Ruestdatei automatisch an den Blättern `Kopf` und `Operationen` und liest sie über die Spaltennamen. Bilder kommen aus `Bilder_Operationen`, `Bilder_Werkzeuge` und `Bilder_Teil` und werden über die Ankerzeile zugeordnet (Spalte A = Op_Nr bzw. T_Nr). Der Standard-Report und der JSON-Export aus dem Makro werden weiterhin unterstützt.
+
+Hinweise: Zeiten kommen als Tagesbruchteil, Drehvorschub in mm/U, Fräsvorschub in mm/min. Bei konstanter Schnittgeschwindigkeit (CSS) gibt es keine Drehzahl; der Drehzahl-Schieber ist dann gesperrt und vc wird angezeigt.
+
+Nach einem Update ist der Cache-Name in `sw.js` erhöht (aktuell `sfc-v2`), damit installierte Apps die neue Version laden.
