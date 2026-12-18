@@ -1,4 +1,4 @@
-# GC_Operator – Shopfloor Companion für GibbsCAM
+# GibbsCAM-Operator-App – Shopfloor Companion für GibbsCAM
 
 Web-App für Bediener an der Maschine: lädt den GibbsCAM-Excel-Report (oder die JSON aus dem
 Export-Makro), zeigt je Operation Werkzeug, Bild, Vorschub und Drehzahl mit zwei Schiebern
@@ -30,11 +30,8 @@ Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“ – da
 - Externe Bibliotheken (JSZip, SheetJS) werden von cdnjs geladen und vom Service Worker zwischengespeichert.
 - Änderungen an den Schiebern bleiben im Browser des Geräts gespeichert (localStorage), keine Übertragung an einen Server.
 
-
 ## Ruestdatei (Reporter-Bericht, Schema GC-1.x)
 
-Die App erkennt die Ruestdatei automatisch an den Blättern `Kopf` und `Operationen` und liest sie über die Spaltennamen. Bilder kommen aus `Bilder_Operationen`, `Bilder_Werkzeuge` und `Bilder_Teil` und werden über die Ankerzeile zugeordnet (Spalte A = Op_Nr bzw. T_Nr). Der Standard-Report und der JSON-Export aus dem Makro werden weiterhin unterstützt.
+Neben dem Standard-Report liest die App den eigenen Reporter-Bericht „Ruestdatei“ (Ruestdatei.txt + Ruestdatei.xlsx im Report-Ordner von GibbsCAM). Sie erkennt ihn automatisch an den Blättern `Kopf` und `Operationen` und liest über die Spaltennamen. Bilder kommen aus `Bilder_Operationen`, `Bilder_Werkzeuge` und `Bilder_Teil` und werden über die Ankerzeile zugeordnet (Spalte A = Op_Nr bzw. T_Nr).
 
-Hinweise: Zeiten kommen als Tagesbruchteil, Drehvorschub in mm/U, Fräsvorschub in mm/min. Bei konstanter Schnittgeschwindigkeit (CSS) gibt es keine Drehzahl; der Drehzahl-Schieber ist dann gesperrt und vc wird angezeigt.
-
-Nach einem Update ist der Cache-Name in `sw.js` erhöht (aktuell `sfc-v3`), damit installierte Apps die neue Version laden.
+Angezeigt werden zusätzlich Koordinatensystem, Haupt-/Gegenspindel, Ausspannlänge, Schneidenradius bei Drehwerkzeugen, Werkzeug- und Halterbild sowie Geometrie und Fertigteil. Bei konstanter Schnittgeschwindigkeit (CSS) gibt es keine Drehzahl; der Drehzahl-Schieber ist dann gesperrt und vc wird angezeigt. Begleitdatei, Sperrlogik und Import-Makro bleiben unverändert.
