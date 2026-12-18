@@ -206,7 +206,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
   <input type="file" id="fileJson" accept=".json,application/json">
   <input type="file" id="fileImg" accept="image/*">
   <input type="file" id="fileImgs" accept="image/*" multiple>
-  <input type="file" id="fileXlsx" accept=".xlsx,.stl" multiple>
+  <input type="file" id="fileXlsx" multiple>
 </header>
 
 <main id="app"></main>
@@ -644,6 +644,7 @@ function modelsForProgram(list, pid){ return list.filter(m=>!pid || m.name.toLow
 async function loadFiles(files){
   const x = files.find(f=>/\.xlsx$/i.test(f.name));
   const stls = files.filter(f=>/\.stl$/i.test(f.name));
+  if(!x && !stls.length){ toast(files.map(f=>f.name).join(", ")+": "+t("toast_not_recognized")); return; }
   if(x) await importReport(x);
   if(stls.length){
     const list=[];
