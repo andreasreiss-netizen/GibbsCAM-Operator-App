@@ -646,20 +646,32 @@ function parseStlName(name){ const m=name.match(/_3D_typ(-?\d+)_nr(\d+)\.stl$/i)
 function modelsForProgram(list, pid){ return list.filter(m=>!pid || m.name.toLowerCase().startsWith(String(pid).toLowerCase())); }
 
 async function loadFiles(files){
+  // Ein ZIP aus dem Makro (Ruestplan.zip) enthält Report und STL-Dateien in einem Paket
+  const expanded=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name) && window.JSZip){
+      try{
+        const z=await JSZip.loadAsync(await f.arrayBuffer());
+        for(const e of Object.values(z.files)){ if(e.dir) continue; const nm=e.name.split("/").pop(); if(!/\.(xlsx|stl)$/i.test(nm)) continue;
+          const ab=await e.async("arraybuffer"); expanded.push({name:nm, arrayBuffer:async()=>ab}); }
+      }catch(err){ toast(f.name+": "+err.message); }
+    } else expanded.push(f);
+  }
+  files=expanded;
   const x = files.find(f=>/\.xlsx$/i.test(f.name));
   const stls = files.filter(f=>/\.stl$/i.test(f.name));
   if(!x && !stls.length){ toast(files.map(f=>f.name).join(", ")+": "+t("toast_not_recognized")); return; }
   if(x) await importReport(x);
+  if(x) models = modelsForProgram(models, data && data.programId);
   if(stls.length){
-    const list=[];
-    for(const f of stls){ const p=parseStlName(f.name); list.push({name:f.name, typ:p.typ, nr:p.nr, buf: await f.arrayBuffer()}); }
-    models = list; persistModels();
-    if(data) render();
-    toast(t("v3d_loaded",{n:list.length}));
-  } else if(x && data){
-    models = modelsForProgram(models, data.programId);
-    if(data) render();
+    // STL-Dateien ergänzen die vorhandenen Modelle (gleicher Name wird ersetzt),
+    // so lassen sie sich auch einzeln oder in mehreren Schritten nachladen.
+    for(const f of stls){ const p=parseStlName(f.name); const m={name:f.name, typ:p.typ, nr:p.nr, buf: await f.arrayBuffer()};
+      const i=models.findIndex(o=>o.name===f.name); if(i>=0) models[i]=m; else models.push(m); }
+    toast(t("v3d_loaded",{n:models.length}));
   }
+  persistModels();
+  if(data) render();
 }
 function persistModels(){ idbPut("lastModels", models.map(m=>({name:m.name,typ:m.typ,nr:m.nr,buf:m.buf}))).catch(()=>{}); }
 async function restoreModels(){ try{ const l=await idbGet("lastModels"); if(Array.isArray(l)) models = modelsForProgram(l, data && data.programId); if(data) render(); }catch(e){} }
