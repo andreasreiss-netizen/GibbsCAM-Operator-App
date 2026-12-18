@@ -7,7 +7,7 @@ Import-Makro).
 
 ## Nutzung
 
-Web-App: https://andreasreiss-netizen.github.io/GC_Operator/
+Web-App: https://andreasreiss-netizen.github.io/GibbsCAM-Operator-App/
 Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“ – danach läuft sie wie eine App, auch offline.
 
 ## Inhalt
@@ -37,4 +37,4 @@ Die App erkennt die Ruestdatei automatisch an den Blättern `Kopf` und `Operatio
 
 Hinweise: Zeiten kommen als Tagesbruchteil, Drehvorschub in mm/U, Fräsvorschub in mm/min. Bei konstanter Schnittgeschwindigkeit (CSS) gibt es keine Drehzahl; der Drehzahl-Schieber ist dann gesperrt und vc wird angezeigt.
 
-Nach einem Update ist der Cache-Name in `sw.js` erhöht (aktuell `sfc-v2`), damit installierte Apps die neue Version laden.
+Nach einem Update ist der Cache-Name in `sw.js` erhöht (aktuell `sfc-v3`), damit installierte Apps die neue Version laden.

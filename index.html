@@ -81,13 +81,15 @@ main{max-width:1200px;margin:0 auto;padding:20px}
 .oplist li:hover{background:var(--surface-2)}
 .oplist li[aria-current="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
 .oplist .no{font-weight:600;color:var(--ink-2);font-size:14px}
+.oplist li>span:nth-child(2){min-width:0}
 .oplist .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oplist .tl{font-size:13px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oplist .dot{width:9px;height:9px;border-radius:50%;background:var(--change);visibility:hidden}
 .oplist li.changed .dot{visibility:visible}
 @media (max-width:860px){
   .oplist ol{display:flex;overflow-x:auto;max-height:none}
-  .oplist li{min-width:200px;border-bottom:none;border-right:1px solid var(--line)}
+  .oplist ol{scroll-snap-type:x proximity}
+  .oplist li{flex:0 0 240px;min-width:0;grid-template-columns:28px minmax(0,1fr) auto;border-bottom:none;border-right:1px solid var(--line);scroll-snap-align:start}
   .oplist li[aria-current="true"]{box-shadow:inset 0 -3px 0 var(--accent)}
 }
 
@@ -335,6 +337,8 @@ function renderList(){
     li.onclick = ()=>{ current=i; renderList(); renderDetail(); };
     ol.appendChild(li);
   });
+  const cur = ol.children[current];
+  if(cur){ const l=cur.offsetLeft, r=l+cur.offsetWidth; if(ol.scrollWidth>ol.clientWidth && (l<ol.scrollLeft || r>ol.scrollLeft+ol.clientWidth)) ol.scrollLeft = l-12; }
 }
 
 function toolSvg(){
@@ -376,7 +380,7 @@ function renderDetail(){
   </article>
   <div class="sliders">
     ${sliderHtml("feed","Vorschub",o.feed, o.feedPerRev ? data.units+"/U" : data.units+"/min", ov.feedPct)}
-    ${sliderHtml("rpm","Drehzahl",o.rpm, "min⁻¹", ov.rpmPct)}
+    ${sliderHtml("rpm","Drehzahl",o.rpm, "min⁻¹", ov.rpmPct, o.vc!=null? "Konstante Schnittgeschwindigkeit vc "+fmt(o.vc)+(data.units==="mm"?" m/min":" ft/min")+" – die Drehzahl regelt die Maschine" : null)}
   </div>
   <article class="card summary" id="summary"></article>`;
 
@@ -393,14 +397,14 @@ function renderDetail(){
   renderSummary();
 }
 
-function sliderHtml(key,label,nominal,unit,pct){
+function sliderHtml(key,label,nominal,unit,pct,note){
   const has = nominal!=null && nominal>0;
   const val = has ? nominal*pct/100 : null;
   return `
   <article class="card slide ${pct!==100?"changed":""}" id="sl-${key}">
     <div class="lbl"><span>${label}</span><span class="pct" id="pct-${key}">${pct} %</span></div>
     <div class="val"><span class="n" id="val-${key}">${has? fmt(val, /\/U$/.test(unit)?3:0):"–"}</span><span class="u">${unit}</span></div>
-    <div class="nom" id="nom-${key}">${has? "Programmiert: "+fmt(nominal, /\/U$/.test(unit)?3:0)+" "+unit : "Kein Wert im Export"}</div>
+    <div class="nom" id="nom-${key}">${has? "Programmiert: "+fmt(nominal, /\/U$/.test(unit)?3:0)+" "+unit : (note? esc(note) : "Kein Wert im Export")}</div>
     <input type="range" id="rng-${key}" min="25" max="175" step="1" value="${pct}" ${has?"":"disabled"} aria-label="${label} in Prozent des programmierten Werts" style="--fill:${(pct-25)/150*100}%">
     <div class="ticks"><span>25 %</span><span>100 %</span><span>175 %</span></div>
     <div class="foot"><span class="derived" id="der-${key}"></span><button class="btn quiet" id="rst-${key}" ${pct===100?"disabled":""}>Zurücksetzen</button></div>
@@ -584,6 +588,7 @@ async function importRuestdatei(file, buf, wb, zip){
         rpm: css ? null : num(r.Drehzahl), feed: num(r.Vorschub), feedPerRev,
         ap:null, ae:null, coolant:"", timeSec: dayToSec(r.Laufzeit),
         cs: num(r.CS_Nr), csName: cellStr(r.CS_Name), spindle, meta,
+        vc: css ? num(r.Schnittgeschwindigkeit) : null,
         notes: ""
       });
     });
