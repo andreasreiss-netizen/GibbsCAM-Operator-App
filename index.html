@@ -638,6 +638,9 @@ let models = [];   // {name, typ, nr, buf}
 const ROLE_OF_TYPE = {0:"part", 1:"stock", 2:"fixture"};
 const ROLE_STYLE = { part:{color:0x9aa3ad, opacity:1}, stock:{color:0x3b6fd8, opacity:0.35}, fixture:{color:0xc0392b, opacity:1}, other:{color:0xd4a017, opacity:1} };
 function roleOf(m){ return ROLE_OF_TYPE[m.typ] || "other"; }
+function groupOf(m){ return ROLE_OF_TYPE[m.typ] || ("other"+m.typ); }
+function groupLabel(g){ return g.startsWith("other") ? t("role_other")+" (typ "+g.slice(5)+")" : t("role_"+g); }
+function groupColor(g){ if(!g.startsWith("other")) return ROLE_STYLE[g].color; const pal=[0xd4a017,0x16a085,0x8e44ad,0x2c3e50,0xe67e22]; return pal[Math.abs(Number(g.slice(5))||0)%pal.length]; }
 function parseStlName(name){ const m=name.match(/_3D_typ(-?\d+)_nr(\d+)\.stl$/i); return m? {typ:Number(m[1]), nr:Number(m[2])} : {typ:-1, nr:0}; }
 function modelsForProgram(list, pid){ return list.filter(m=>!pid || m.name.toLowerCase().startsWith(String(pid).toLowerCase())); }
 
@@ -663,7 +666,9 @@ async function restoreModels(){ try{ const l=await idbGet("lastModels"); if(Arra
 function parseSTL(buf){
   const dv=new DataView(buf);
   const n = buf.byteLength>=84 ? dv.getUint32(80,true) : 0;
-  if(n>0 && 84+n*50===buf.byteLength){
+  const head = new TextDecoder().decode(new Uint8Array(buf,0,Math.min(buf.byteLength,512)));
+  const looksAscii = /^\s*solid[\s\S]*facet/i.test(head);
+  if(n>0 && 84+n*50<=buf.byteLength && (!looksAscii || 84+n*50===buf.byteLength)){
     const pos=new Float32Array(n*9);
     for(let i=0;i<n;i++){ const o=84+i*50+12; for(let k=0;k<9;k++) pos[i*9+k]=dv.getFloat32(o+k*4,true); }
     return pos;
@@ -678,9 +683,9 @@ let v3 = null; // {renderer, scene, camera, controls, group, meshes, el}
 function open3D(){
   if(!window.THREE || !THREE.OrbitControls){ toast(t("v3d_nolib")); return; }
   const el=document.createElement("div"); el.className="v3d";
-  const roles=[...new Set(models.map(roleOf))];
+  const roles=[...new Set(models.map(groupOf))];
   el.innerHTML=`<div class="bar"><h2>${esc(t("v3d_title"))}</h2>
-    ${roles.map(r=>`<span class="chip" role="button" aria-pressed="true" data-r="${r}"><i style="background:#${ROLE_STYLE[r].color.toString(16).padStart(6,"0")}"></i>${esc(t("role_"+r))}</span>`).join("")}
+    ${roles.map(r=>`<span class="chip" role="button" aria-pressed="true" data-r="${r}"><i style="background:#${groupColor(r).toString(16).padStart(6,"0")}"></i>${esc(groupLabel(r))} · ${models.filter(m=>groupOf(m)===r).length}</span>`).join("")}
     <span class="chip" role="button" aria-pressed="false" data-x="1">${esc(t("v3d_xray"))}</span>
     <span class="sp"></span><button class="btn" id="v3dClose">${esc(t("v3d_close"))}</button></div>
     <div class="stage" id="v3dStage"><div class="hint">${esc(t("v3d_hint"))}</div></div>`;
@@ -695,12 +700,13 @@ function open3D(){
   const camera=new THREE.PerspectiveCamera(40,1,0.1,100000);
   const group=new THREE.Group(); group.rotation.x=-Math.PI/2; scene.add(group); // GibbsCAM Z nach oben
   const meshes=[];
+  let empty=0;
   for(const m of models){
-    const pos=parseSTL(m.buf); if(!pos.length) continue;
+    const pos=parseSTL(m.buf); if(!pos.length){ empty++; continue; }
     const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.computeVertexNormals();
     const st=ROLE_STYLE[roleOf(m)];
-    const mat=new THREE.MeshStandardMaterial({color:st.color, metalness:0.1, roughness:0.6, transparent:st.opacity<1, opacity:st.opacity, side:THREE.DoubleSide, depthWrite:st.opacity>=1});
-    const mesh=new THREE.Mesh(g,mat); mesh.userData={role:roleOf(m), baseOpacity:st.opacity}; group.add(mesh); meshes.push(mesh);
+    const mat=new THREE.MeshStandardMaterial({color:groupColor(groupOf(m)), metalness:0.1, roughness:0.6, transparent:st.opacity<1, opacity:st.opacity, side:THREE.DoubleSide, depthWrite:st.opacity>=1});
+    const mesh=new THREE.Mesh(g,mat); mesh.userData={role:groupOf(m), baseOpacity:st.opacity}; group.add(mesh); meshes.push(mesh);
   }
   const box=new THREE.Box3().setFromObject(group); const size=box.getSize(new THREE.Vector3()); const center=box.getCenter(new THREE.Vector3());
   const r=Math.max(size.x,size.y,size.z)||100;
@@ -710,6 +716,7 @@ function open3D(){
   const resize=()=>{ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/Math.max(h,1); camera.updateProjectionMatrix(); };
   let alive=true; const loop=()=>{ if(!alive) return; controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop); };
   window.addEventListener("resize",resize); resize(); loop();
+  if(empty) toast(empty+" STL: "+t("toast_not_recognized"));
   el.querySelectorAll(".chip[data-r]").forEach(c=>c.onclick=()=>{ const on=c.getAttribute("aria-pressed")!=="true"; c.setAttribute("aria-pressed",on?"true":"false"); meshes.filter(m=>m.userData.role===c.dataset.r).forEach(m=>m.visible=on); });
   el.querySelector(".chip[data-x]").onclick=e=>{ const c=e.currentTarget; const on=c.getAttribute("aria-pressed")!=="true"; c.setAttribute("aria-pressed",on?"true":"false");
     meshes.forEach(m=>{ const op = on ? Math.min(m.userData.baseOpacity,0.35) : m.userData.baseOpacity; m.material.opacity=op; m.material.transparent=op<1; m.material.depthWrite=op>=1; m.material.needsUpdate=true; }); };
